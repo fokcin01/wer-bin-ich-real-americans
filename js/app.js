@@ -1,4 +1,7 @@
-
+/*
+ * Fragebogen ohne Framework, Backend, Cookies oder Tracking.
+ * Die Auswahl bleibt ausschließlich während der aktuellen Seite im Arbeitsspeicher.
+ */
 (() => {
   "use strict";
 
@@ -81,6 +84,7 @@
 
     currentChoice = answerIndex;
     answers[index] = answerIndex;
+    window.Soundtrack.randomArtwork();
     answerList.querySelectorAll(".answer-option").forEach((button, i) => {
       const selected = i === answerIndex;
       button.classList.toggle("is-selected", selected);
@@ -105,7 +109,6 @@
     if (phase !== "quiz" || currentChoice === null || transitioning) return;
     answers[index] = currentChoice;
 
-    // Kein Ergebnis: Die Antworten dienen ausschließlich dem Nachdenken.
     if (index === questions.length - 1) {
       showFinale();
       return;
@@ -125,7 +128,6 @@
 
   function showFinale() {
     phase = "finale";
-    
     stage.hidden = true;
     finale.hidden = false;
     document.body.classList.add("finale-active");
@@ -134,6 +136,6 @@
 
   }
 
-  startButton.addEventListener("click", beginQuiz);
+  startButton.addEventListener("click", () => window.Soundtrack.openIntro(beginQuiz));
   nextButton.addEventListener("click", advance);
 })();

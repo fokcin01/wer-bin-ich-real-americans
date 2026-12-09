@@ -7,14 +7,23 @@
   <meta name="description" content="Ein philosophischer Fragebogen über Identität, Herkunft, Erwartungen und Zugehörigkeit – inspiriert von Rachel Khongs Roman Real Americans.">
   <title>Wer bin ich eigentlich? · Real Americans</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
-  <link rel="stylesheet" href="css/style.css?v=2">
+  <link rel="stylesheet" href="css/style.css?v=3">
   <script src="js/questions.js" defer></script>
-  <script src="js/app.js?v=2" defer></script>
+  <script src="js/media.js?v=3" defer></script>
+  <script src="js/music.js?v=3" defer></script>
+  <script src="js/app.js?v=3" defer></script>
 </head>
-<body>
+<body data-soundtrack="none">
   <div class="ambient-art" aria-hidden="true"></div>
   <div class="ambient-color" aria-hidden="true"></div>
   <div class="texture" aria-hidden="true"></div>
+
+  <nav class="soundtrack-toolbar" aria-label="Soundtrack">
+    <div class="soundtrack-toolbar__brand"><span aria-hidden="true">♪</span><span>SOUNDTRACK</span></div>
+    <label class="sr-only" for="soundtrackSelect">Soundtrack auswählen</label>
+    <select class="soundtrack-select" id="soundtrackSelect" disabled><option value="none">Ohne Musik</option></select>
+    <button class="media-button" id="openMedia" type="button" title="Lokale Mediendateien verwalten"><span aria-hidden="true">＋</span> <span>Medien laden</span></button>
+  </nav>
 
   <main class="stage" id="stage">
     <header class="masthead">
@@ -29,7 +38,7 @@
       <aside class="picture-side" aria-label="Illustration und Leitgedanke">
         <div class="artwork">
           <img
-            src="assets/cover.png"
+            id="quizArtwork" src="assets/cover.png"
             alt="Buntstiftzeichnung eines Jungen auf einem verwüsteten Feld, mit Teddybär, Gebäuderuinen, Bergen und Hubschraubern im Hintergrund."
             width="447" height="447" fetchpriority="high">
           <div class="artwork__border" aria-hidden="true"></div>
@@ -113,9 +122,58 @@
     </div>
   </section>
 
+  <audio id="soundtrackAudio" loop preload="metadata"></audio>
+  <section class="music-player" id="musicPlayer" aria-label="Musikplayer" hidden>
+    <div class="music-player__cover" id="playerCover" aria-hidden="true"></div>
+    <div class="music-player__info">
+      <span class="music-player__label">WIEDERGABE</span>
+      <strong id="playerTitle"></strong><span id="playerArtist"></span>
+    </div>
+    <button class="play-toggle" id="playPause" type="button" aria-label="Abspielen" data-playing="false">
+      <svg class="play-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      <svg class="pause-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM14 5h4v14h-4z" fill="currentColor"/></svg>
+    </button>
+    <div class="music-player__timeline">
+      <div class="music-player__times"><span id="currentTime">0:00</span><span id="totalTime">0:00</span></div>
+      <label class="sr-only" for="seekTrack">Wiedergabeposition</label>
+      <input id="seekTrack" class="seek-range" type="range" min="0" max="1" step="0.1" value="0" disabled>
+    </div>
+    <div class="music-player__extras">
+      <span class="loop-indicator" title="Endlosschleife aktiv" aria-label="Endlosschleife aktiv">↻ <small>Loop</small></span>
+      <label class="volume-control" title="Lautstärke"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12-1a5 5 0 0 1 0 8m2-10a8 8 0 0 1 0 12" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg><span class="sr-only">Lautstärke</span><input id="trackVolume" type="range" min="0" max="1" step="0.01" value="0.35"></label>
+    </div>
+    <p id="playStatus" class="music-player__status" role="status"></p>
+  </section>
+
+  <dialog class="site-dialog soundtrack-dialog" id="soundtrackDialog" aria-labelledby="soundtrackHeading">
+    <div class="dialog-header">
+      <div><p class="dialog-kicker">✳ &nbsp; Ein Gedankenexperiment / Musik</p><h2 id="soundtrackHeading">Wähle deinen <em>Soundtrack.</em></h2></div>
+      <button class="dialog-close" id="cancelSoundtrack" type="button" aria-label="Zurück">×</button>
+    </div>
+    <p class="dialog-intro">Fünf Stücke, fünf unterschiedliche Perspektiven. Entscheide selbst, welche Atmosphäre dich durch die zehn Fragen begleitet. Du kannst deine Wahl jederzeit ändern.</p>
+    <div class="soundtrack-cards" id="soundtrackCards">
+      <article class="silent-card" id="silentCard"><span aria-hidden="true">∅</span><div><strong>Ohne Musik</strong><p>Die ursprüngliche Gestaltung. Raum für deine eigenen Gedanken.</p></div></article>
+    </div>
+    <div class="dialog-footer soundtrack-dialog__footer">
+      <div class="dialog-choose"><label for="introSoundtrackSelect">Deine Auswahl</label><select class="soundtrack-select" id="introSoundtrackSelect" disabled><option value="none">Ohne Musik</option></select></div>
+      <button class="media-button" id="introOpenMedia" type="button">＋ Medien laden</button>
+      <button class="primary-button" id="confirmSoundtrack" type="button">Fragebogen beginnen <span aria-hidden="true">↗</span></button>
+    </div>
+    <p class="dialog-note">Musik und Bilder werden ausschließlich lokal geladen. Einige Stücke enthalten intensive Musik und explizite Sprache.</p>
+  </dialog>
+
+  <dialog class="site-dialog media-dialog" id="mediaDialog" aria-labelledby="mediaHeading">
+    <div class="dialog-header"><div><p class="dialog-kicker">✳ &nbsp; Nur auf deinem Gerät</p><h2 id="mediaHeading">Lokale <em>Medien.</em></h2></div><button class="dialog-close" id="closeMedia" type="button" aria-label="Schließen">×</button></div>
+    <p class="dialog-intro">Entpacke dein Medienpaket, markiere alle Dateien und importiere sie gemeinsam. Die Dateien werden nicht hochgeladen und verlassen dein Gerät nicht.</p>
+    <div class="media-import"><input id="localMediaInput" class="sr-only" type="file" multiple accept="audio/*,image/*,.mp3,.webp,.png" tabindex="-1"><button class="primary-button" id="importMediaButton" type="button">Lokale Dateien auswählen <span aria-hidden="true">↗</span></button><strong id="mediaSummary">Medien werden geprüft …</strong><span id="mediaStorage"></span></div>
+    <ul class="media-track-list" id="mediaTrackList"></ul>
+    <p class="dialog-note">Dateinamen aus dem Medienpaket beibehalten, damit Musik, Hintergründe und Motive automatisch erkannt werden. Verwende nur Dateien, die du rechtmäßig nutzen darfst.</p>
+    <p id="mediaStatus" class="media-status" role="status" aria-live="polite"></p>
+    <div class="dialog-footer media-dialog__footer"><button class="media-button" id="clearMediaButton" type="button">Lokale Medien löschen</button><button class="media-button" id="closeMediaBottom" type="button">Fertig</button></div>
+  </dialog>
+
   <noscript>
     <div class="noscript-message">Für diesen Fragebogen muss JavaScript in deinem Browser aktiviert sein.</div>
   </noscript>
 </body>
 </html>
-<!-- GitHub Pages redeploy -->
